@@ -66,6 +66,25 @@ For each Action, test:
 
 A write Action deserves one more: that it sends exactly one changing call, and nothing when its input is refused.
 
+An Action that sends several calls needs a stand-in that answers each one differently. `stubCtx` answers every call the same; a variant takes the answers in order:
+
+```ts
+export function stubCtxSequence(answers: AtriumResponse[]): { ctx: AtriumClient; calls: SentCall[] } {
+  const calls: SentCall[] = [];
+  const ctx: AtriumClient = {
+    async request(method, path, opts) {
+      calls.push(opts?.body === undefined ? { method, path } : { method, path, body: opts.body });
+      const answer = answers[calls.length - 1];
+      if (!answer) throw new Error(`No answer for call ${calls.length}: ${method} ${path}`);
+      return answer;
+    },
+  };
+  return { ctx, calls };
+}
+```
+
+Assert the whole `calls` list, so a call sent in the wrong order or once too often fails the test.
+
 ## An end-to-end test through the broker's protocol
 
 `createAtriumClient(integrationId)` from `@3hillsit/atrium-connector-sdk/client` is the real client a bundle's `ctx` speaks through. Pointed at a stand-in broker (`ATRIUM_BROKER_URL`, `ATRIUM_BROKER_TOKEN`) that forwards to a fake system, it tests your Actions over the same protocol an Instance uses.
@@ -82,7 +101,7 @@ The SDK's own repo has both stand-ins: `test/support/mock-broker.ts` and `test/s
 - the same `httpMethods`;
 - exactly the Actions named in its `WRITE_ACTIONS` list have `"write": true`. Adding a write Action means adding its name there too: which Actions write is a decision written down twice, on purpose.
 
-They need no change as you add Actions, beyond `WRITE_ACTIONS`. A zod type they don't know (a union, say) is left out of the type comparison.
+They need no change as you add Actions, beyond `WRITE_ACTIONS`. A zod type they don't know (a union, say) is left out of the type comparison. Neither they nor `check` compare anything else in the JSON Schema: bounds (`minimum`, `maxLength`), `enum` values, and whether extra properties are allowed (`.strict()` against `"additionalProperties": false`) are yours to keep equal.
 
 ## Before you hand it over
 

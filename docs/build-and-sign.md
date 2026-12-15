@@ -212,9 +212,11 @@ key-id 5edf8f879585b497
 public-key MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAE…
 ```
 
-- `--out` gets the key file, private half included, with mode 600. `keygen` never overwrites a file.
+- `--out` gets the key file, private half included, with mode 600. `keygen` never overwrites a file, and doesn't create a missing folder: make it first.
 - Standard output carries exactly the two lines the Console's Register takes, so `> ci-pipeline.pub` saves the paste. The private half is never printed. Everything else goes to standard error.
 - `--name` is what an admin sees on each "Signed by" line. Name the key for who signs with it: a person, or a pipeline. At most 80 characters, no line breaks.
+
+In Windows PowerShell, `>` writes UTF-16, which the Console's Register can't read; use `| Out-File -Encoding utf8 ci-pipeline.pub` instead. If the `.pub` file still comes out empty there (reported with PowerShell 5.1, not yet explained), copy `publicKey` from the key file: Register takes the public key alone, and derives the key id from it.
 
 Then an owner of your account registers it: Console, your account's Customer Keys, Register, and paste the two lines. Store the key file as your CI's secret and delete the local copy.
 
